@@ -11,10 +11,12 @@ No Entra or Foundry token is placed in a WebSocket URL or sent to the hosted age
 
 ## Local run
 
-Install dependencies from the repository root:
+From `demos/customer-service-agent`, create `.venv` and install the Python
+packages by following the [Local development](../../README.md#local-development)
+subsection for your operating system, then install the frontend dependencies:
 
 ```bash
-make setup
+npm --prefix web/frontend ci
 ```
 
 Copy `.env.example` to `.env`, set the Entra and Foundry values, and run:

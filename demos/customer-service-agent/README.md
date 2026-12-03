@@ -7,7 +7,10 @@ presenter flow.
 
 ## Local development
 
-Run from this directory. Use Python 3.13 and a separate environment from payroll:
+Run from this directory. Use Python 3.13 and a separate environment from payroll.
+Follow only the subsection for your operating system.
+
+### Windows (PowerShell)
 
 ```powershell
 py -3.13 -m venv .venv
@@ -20,13 +23,38 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe scripts\validate_configuration.py
 ```
 
-On Linux/macOS, `make setup` installs the Python and frontend dependencies and
-`make check` runs the core checks. Agent 365 bridge dependencies are deliberately
-separate; the repository workflow tests them in their own job.
+### Linux, macOS, and WSL
 
-For the optional voice frontend:
+Use [uv](https://docs.astral.sh/uv/), which provides Python 3.13 even when the
+system `python3` is older. The root `pyproject.toml` only holds pytest, ruff, and
+mypy settings (there is no `[project]` table), so do not use `uv init`, `uv add`,
+or `uv sync`. Instead, create a virtual environment and install the two local
+packages in editable mode. `--prerelease=allow` is required because some pinned
+Foundry hosting dependencies are only published as pre-releases.
 
-```powershell
+```bash
+uv venv --python 3.13 .venv
+source .venv/bin/activate
+uv pip install --prerelease=allow -e "./src/hotel-servicing-agent[dev]" -e "./web/backend[dev]"
+python -m pytest --ignore=tests/unit/test_bridge_readiness.py --ignore=tests/unit/test_private_vault_bootstrap.py
+python -m ruff check src web/backend scripts tests
+python -m ruff format --check src web/backend scripts tests
+python -m mypy src/hotel-servicing-agent/hotel_servicing_agent web/backend/hotel_voice_proxy scripts
+python scripts/validate_technical_naming.py
+python scripts/validate_configuration.py
+```
+
+As a shortcut, `make lint`, `make typecheck`, `make test`, and `make validate` run
+the same checks against `.venv`. Do not run `make setup` in this flow: it
+recreates `.venv` with the system `python3` and `pip`. It is only an alternative
+for machines without uv whose `python3` is already 3.13.
+
+### Optional voice frontend
+
+Run these on any operating system (`make web-check` runs the last four on Linux,
+macOS, and WSL):
+
+```bash
 npm --prefix web/frontend ci
 npm --prefix web/frontend test
 npm --prefix web/frontend run lint
@@ -34,9 +62,11 @@ npm --prefix web/frontend run typecheck
 npm --prefix web/frontend run build
 ```
 
-The optional [ASSERT evaluation project](evaluation/assert/README.md) has its own
-environment and upstream source lock; live evaluation requires actual configured
-identity and tracing infrastructure.
+Agent 365 bridge dependencies are deliberately separate; the repository workflow
+tests them in their own job. The optional
+[ASSERT evaluation project](evaluation/assert/README.md) has its own environment
+and upstream source lock; live evaluation requires actual configured identity
+and tracing infrastructure.
 
 ## Assets and configuration
 
